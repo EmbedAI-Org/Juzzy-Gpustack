@@ -3,10 +3,12 @@ services:
     image: ${IMAGE_REGISTRY:-docker.io}/${IMAGE_NAMESPACE:-gpustack}/gpustack:${GPUSTACK_TAG:-latest}
     container_name: gpustack-server
     restart: unless-stopped
+    environment:
+      GPUSTACK_ADVERTISE_ADDRESS: "192.168.1.104"
     volumes:
       - gpustack-data:/var/lib/gpustack
     ports:
-      - "80:80"
+      - "3001:80"
 
 volumes:
   gpustack-data: {}

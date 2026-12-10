@@ -71,3 +71,16 @@ def test_the_backend_package_uses_a_valid_version_without_git_metadata():
 
     build_script = (REPO_ROOT / "hack" / "build.sh").read_text(encoding="utf-8")
     assert 'git -C "${ROOT_DIR}" rev-parse --is-inside-work-tree' in build_script
+
+
+def test_the_final_image_verifies_gosu_for_embedded_postgresql():
+    content = DOCKERFILE.read_text(encoding="utf-8")
+
+    assert "command -v gosu" in content
+    assert "gosu --version" in content
+    assert content.index("gosu --version") > content.index(
+        "## Install the user documentation"
+    )
+    assert content.index("gosu --version") < content.index(
+        "ENTRYPOINT [ \"/usr/bin/entrypoint.sh\" ]"
+    )

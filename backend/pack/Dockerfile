@@ -901,6 +901,14 @@ RUN --mount=type=bind,from=docs,source=/workspace/gpustack/help,target=/tmp/help
     cp -a /tmp/help "$(python3 -c 'import importlib.util; print(next(iter(importlib.util.find_spec("gpustack").submodule_search_locations)))')/help"
 EOF
 
+# The embedded PostgreSQL service executes gosu at runtime. Verify it in the
+# final image instead of relying on an earlier build stage's package state.
+RUN apt-get update -y \
+    && apt-get install -y --no-install-recommends gosu \
+    && command -v gosu \
+    && gosu --version \
+    && rm -rf /var/lib/apt/lists/*
+
 ## KUBE_FEATURE_WatchListClient=false: Disable WatchListClient to avoid potential issues with Kubernetes API server versions that do not support it.
 ENV KUBE_FEATURE_WatchListClient="false"
 

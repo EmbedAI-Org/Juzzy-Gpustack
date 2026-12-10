@@ -1,0 +1,27 @@
+services:
+  gpustack-server:
+    image: ${IMAGE_NAME:-juzzy-gpustack}:${GPUSTACK_TAG:-local}
+    build:
+      context: .
+      dockerfile: backend/pack/Dockerfile
+      args:
+        PYTHON_VERSION: ${PYTHON_VERSION:-3.12}
+        UI_DOWNLOAD: "false"
+        GIT_COMMIT: ${GIT_COMMIT:-local}
+        GIT_VERSION: ${GIT_VERSION:-v0.0.0}
+        GPUSTACK_UI_VERSION: ${GPUSTACK_UI_VERSION:-local}
+        UBUNTU_MIRROR: ${UBUNTU_MIRROR:-}
+    restart: unless-stopped
+    volumes:
+      - gpustack-data:/var/lib/gpustack
+    ports:
+      - "${HOST_PORT:-3001}:80"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 300s
+
+volumes:
+  gpustack-data: {}

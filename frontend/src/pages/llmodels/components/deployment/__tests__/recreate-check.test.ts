@@ -1,0 +1,476 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { rolesSpecToForm } from '../../../forms/roles/transform';
+import {
+  hasRecreateRelevantChanges,
+  isRoleNonRecreateOnlyChange
+} from '../recreate-check';
+
+const injectedPrefill = {
+  params: [
+    '--kv-transfer-config {"kv_connector":"NixlConnector","kv_role":"kv_both"}',
+    '--port {{ports.kv_port}}'
+  ],
+  env: {
+    VLLM_NIXL_SIDE_CHANNEL_HOST: '{{worker_ip}}',
+    UCX_NET_DEVICES: '{{net_device}}'
+  }
+};
+
+const injectedRouter = {
+  params: ['--host {{worker_ip}}', '--policy round_robin']
+};
+
+const basePDOriginal = () => ({
+  name: 'qwen3-0.6b',
+  source: 'huggingface',
+  cluster_id: 1,
+  backend: 'vLLM',
+  backend_version: '0.29.0',
+  replicas: 1,
+  description: 'initial',
+  categories: 'llm',
+  env: { COMMON: '1' },
+  disaggregation: {
+    mode: 'vllm-nixl',
+    vendor: 'nvidia',
+    readiness: 'any_per_role',
+    kv_load_failure_policy: 'fail'
+  },
+  gather: null,
+  roles: rolesSpecToForm([
+    {
+      name: 'prefill',
+      replicas: 1,
+      gpu_selector: { gpu_ids: ['gpu-0'], gpus_per_replica: 1 }
+    },
+    {
+      name: 'decode',
+      replicas: 1,
+      gpu_selector: { gpu_ids: ['gpu-1'], gpus_per_replica: 1 }
+    },
+    {
+      name: 'router',
+      replicas: 1
+    }
+  ])
+});
+
+// Mirrors live PD form state after mount effects: pdMode registered, gather
+// hidden inputs initialized to undefined, roles seeded with recipe injection
+// and overrides flags, and role GPU ids lifted into cascader pairs.
+const livePDForm = (
+  original: Record<string, any>,
+  overrides: {
+    prefillReplicas?: number;
+    decodeReplicas?: number;
+    prefillParams?: string[];
+    prefillGpuIds?: string[][];
+    disaggregation?: Record<string, any>;
+    gather?: Record<string, any> | null;
+    description?: string;
+  } = {}
+) => {
+  const roles = original.roles.map((role: any) => {
+    if (role.name === 'prefill') {
+      return {
+        ...role,
+        replicas: overrides.prefillReplicas ?? role.replicas,
+        backend_parameters: [
+          ...injectedPrefill.params,
+          ...(overrides.prefillParams || [])
+        ],
+        env: { ...injectedPrefill.env },
+        __injected: injectedPrefill,
+        overrides: { ...role.overrides, parameters: true, scheduling: true },
+        ...(role.gpu_selector || overrides.prefillGpuIds
+          ? {
+              gpu_selector: {
+                ...role.gpu_selector,
+                gpu_ids: overrides.prefillGpuIds ?? [['worker-a', 'gpu-0']]
+              }
+            }
+          : {})
+      };
+    }
+    if (role.name === 'decode') {
+      return {
+        ...role,
+        replicas: overrides.decodeReplicas ?? role.replicas,
+        overrides: { ...role.overrides, parameters: true, scheduling: true },
+        ...(role.gpu_selector
+          ? {
+              gpu_selector: {
+                ...role.gpu_selector,
+                gpu_ids: [['worker-a', 'gpu-1']]
+              }
+            }
+          : {})
+      };
+    }
+    return {
+      ...role,
+      backend_parameters: [...injectedRouter.params],
+      __injected: injectedRouter,
+      overrides: { ...role.overrides, parameters: true, scheduling: true }
+    };
+  });
+
+  const allStoreValues = {
+    ...original,
+    pdMode: 'disaggregated',
+    description: overrides.description ?? original.description,
+    disaggregation: overrides.disaggregation ?? original.disaggregation,
+    gather:
+      overrides.gather !== undefined
+        ? overrides.gather
+        : { strategy: undefined, layer: undefined },
+    roles
+  };
+
+  // Registered fields omit `__injected`, router's unregistered `replicas`, and
+  // backend-defaulted `disaggregation` fields (`readiness`,
+  // `kv_load_failure_policy`) that have no Form.Item.
+  const registeredDisaggregation = allStoreValues.disaggregation
+    ? {
+        mode: allStoreValues.disaggregation.mode,
+        vendor: allStoreValues.disaggregation.vendor
+      }
+    : allStoreValues.disaggregation;
+  const currentValues = {
+    ...allStoreValues,
+    disaggregation: registeredDisaggregation,
+    roles: roles.map(({ __injected: _injected, ...role }: any) =>
+      role.name === 'router'
+        ? (({ replicas: _replicas, ...rest }) => rest)(role)
+        : role
+    )
+  };
+
+  return { currentValues, allStoreValues };
+};
+
+test('scaling prefill or decode replicas on a PD deployment does not require recreation', () => {
+  const original = basePDOriginal();
+
+  for (const scaling of [
+    { prefillReplicas: 2 },
+    { prefillReplicas: 3, decodeReplicas: 2 },
+    { decodeReplicas: 4 },
+    { prefillReplicas: 2, description: 'updated note' }
+  ]) {
+    const { currentValues, allStoreValues } = livePDForm(original, scaling);
+    assert.equal(
+      hasRecreateRelevantChanges({
+        currentValues,
+        allStoreValues,
+        originalValues: original
+      }),
+      false
+    );
+  }
+});
+
+test('custom PD mode with undefined vendor does not trigger false recreation warning on scale', () => {
+  const original = {
+    ...basePDOriginal(),
+    disaggregation: { mode: 'custom' }
+  };
+  const { currentValues, allStoreValues } = livePDForm(original, {
+    prefillReplicas: 2,
+    disaggregation: { mode: 'custom', vendor: undefined }
+  });
+  assert.equal(
+    hasRecreateRelevantChanges({
+      currentValues,
+      allStoreValues,
+      originalValues: original
+    }),
+    false
+  );
+});
+
+test('editing role parameters or GPU selection requires recreation and reverting clears it', () => {
+  const original = basePDOriginal();
+
+  const editedParams = livePDForm(original, {
+    prefillReplicas: 2,
+    prefillParams: ['--max-model-len=4096']
+  });
+  assert.equal(
+    hasRecreateRelevantChanges({
+      ...editedParams,
+      originalValues: original
+    }),
+    true
+  );
+
+  const editedGpu = livePDForm(original, {
+    prefillReplicas: 2,
+    prefillGpuIds: [['worker-a', 'gpu-2']]
+  });
+  assert.equal(
+    hasRecreateRelevantChanges({
+      ...editedGpu,
+      originalValues: original
+    }),
+    true
+  );
+
+  const reverted = livePDForm(original, {
+    prefillReplicas: 2
+  });
+  assert.equal(
+    hasRecreateRelevantChanges({
+      ...reverted,
+      originalValues: original
+    }),
+    false
+  );
+});
+
+test('changing PD transport mode, gather locality, or toggling PD requires recreation', () => {
+  const original = basePDOriginal();
+
+  assert.equal(
+    hasRecreateRelevantChanges({
+      ...livePDForm(original, {
+        disaggregation: { mode: 'vllm-mooncake', vendor: 'nvidia' }
+      }),
+      originalValues: original
+    }),
+    true
+  );
+
+  assert.equal(
+    hasRecreateRelevantChanges({
+      ...livePDForm(original, {
+        gather: { strategy: 'must', layer: 'node' }
+      }),
+      originalValues: original
+    }),
+    true
+  );
+
+  const monolithic = {
+    name: 'qwen3-0.6b',
+    backend: 'vLLM',
+    replicas: 1,
+    scheduleType: 'auto',
+    worker_selector: null,
+    env: null,
+    roles: null,
+    disaggregation: null
+  };
+  assert.equal(
+    hasRecreateRelevantChanges({
+      currentValues: monolithic,
+      allStoreValues: monolithic,
+      originalValues: original
+    }),
+    true
+  );
+  assert.equal(
+    hasRecreateRelevantChanges({
+      ...livePDForm(original),
+      originalValues: monolithic
+    }),
+    true
+  );
+});
+
+test('monolithic deployments still ignore top-level replicas and flag parameter edits', () => {
+  const original = {
+    name: 'qwen3-0.6b',
+    backend: 'vLLM',
+    replicas: 1,
+    description: 'old',
+    scheduleType: 'auto',
+    worker_selector: null,
+    env: null,
+    backend_parameters: ['--max-model-len=2048']
+  };
+
+  assert.equal(
+    hasRecreateRelevantChanges({
+      currentValues: { ...original, replicas: 3, description: 'new' },
+      originalValues: original
+    }),
+    false
+  );
+
+  assert.equal(
+    hasRecreateRelevantChanges({
+      currentValues: {
+        ...original,
+        backend_parameters: ['--max-model-len=4096']
+      },
+      originalValues: original
+    }),
+    true
+  );
+});
+
+test('explicitly clearing env or worker_selector to null is detected while omitted keys fall back', () => {
+  const pdOriginal = basePDOriginal();
+  const pdLive = livePDForm(pdOriginal, { prefillReplicas: 2 });
+
+  // Clearing PD deployment env to null or {} must trigger recreation warning.
+  for (const clearedEnv of [null, {}]) {
+    assert.equal(
+      hasRecreateRelevantChanges({
+        currentValues: { ...pdLive.currentValues, env: clearedEnv },
+        allStoreValues: { ...pdLive.allStoreValues, env: clearedEnv },
+        originalValues: pdOriginal
+      }),
+      true
+    );
+  }
+
+  // Omitting an unregistered env key falls back to original without false positive.
+  const pdWithoutEnv: Record<string, any> = { ...pdLive.currentValues };
+  delete pdWithoutEnv.env;
+  assert.equal(
+    hasRecreateRelevantChanges({
+      currentValues: pdWithoutEnv,
+      allStoreValues: pdLive.allStoreValues,
+      originalValues: pdOriginal
+    }),
+    false
+  );
+
+  const monoOriginal = {
+    name: 'qwen3-0.6b',
+    backend: 'vLLM',
+    replicas: 1,
+    scheduleType: 'auto',
+    worker_selector: { zone: 'a' },
+    env: { FOO: 'bar' }
+  };
+
+  // Clearing worker_selector or env to null must trigger recreation warning.
+  assert.equal(
+    hasRecreateRelevantChanges({
+      currentValues: { ...monoOriginal, worker_selector: null },
+      originalValues: monoOriginal
+    }),
+    true
+  );
+  assert.equal(
+    hasRecreateRelevantChanges({
+      currentValues: { ...monoOriginal, env: null },
+      originalValues: monoOriginal
+    }),
+    true
+  );
+
+  // Manual monolithic clearing env to null also triggers recreation warning.
+  const manualOriginal = {
+    ...monoOriginal,
+    scheduleType: 'manual',
+    worker_selector: null,
+    gpu_selector: { gpu_ids: [['worker-a', 'gpu-0']], gpus_per_replica: 1 }
+  };
+  assert.equal(
+    hasRecreateRelevantChanges({
+      currentValues: { ...manualOriginal, env: null },
+      originalValues: manualOriginal
+    }),
+    true
+  );
+});
+
+test('backend-defaulted disaggregation and null-vs-undefined nested fields do not false-positive on scale', () => {
+  const original = {
+    ...basePDOriginal(),
+    disaggregation: {
+      mode: 'vllm-nixl',
+      vendor: null,
+      readiness: 'any_per_role',
+      kv_load_failure_policy: 'fail'
+    },
+    gather: { strategy: 'PreferGather', layer: null },
+    roles: rolesSpecToForm([
+      {
+        name: 'prefill',
+        replicas: 1,
+        extended_kv_cache: {
+          enabled: true,
+          mode: 'shared',
+          cache_service_id: 5,
+          ram_ratio: null,
+          ram_size: null,
+          chunk_size: null
+        }
+      },
+      { name: 'decode', replicas: 1 },
+      { name: 'router', replicas: 1 }
+    ])
+  };
+
+  const live = livePDForm(original, {
+    prefillReplicas: 2,
+    decodeReplicas: 2,
+    disaggregation: { mode: 'vllm-nixl', vendor: undefined },
+    gather: { strategy: 'PreferGather', layer: undefined }
+  });
+  live.allStoreValues.roles[0].extended_kv_cache = {
+    enabled: true,
+    mode: 'shared',
+    cache_service_id: 5
+  };
+
+  assert.equal(
+    hasRecreateRelevantChanges({
+      ...live,
+      originalValues: original
+    }),
+    false
+  );
+
+  // Clearing a previously set vendor must still require recreation.
+  const withVendor = basePDOriginal();
+  const clearedVendor = livePDForm(withVendor, {
+    prefillReplicas: 2,
+    disaggregation: { mode: 'vllm-nixl', vendor: null }
+  });
+  assert.equal(
+    hasRecreateRelevantChanges({
+      ...clearedVendor,
+      originalValues: withVendor
+    }),
+    true
+  );
+});
+
+test('isRoleNonRecreateOnlyChange matches only role replica patches', () => {
+  assert.equal(isRoleNonRecreateOnlyChange({ roles: [{ replicas: 2 }] }), true);
+  assert.equal(
+    isRoleNonRecreateOnlyChange({ roles: [undefined, { replicas: 3 }] }),
+    true
+  );
+  assert.equal(
+    isRoleNonRecreateOnlyChange({
+      roles: [{ replicas: 2 }, { replicas: 3 }]
+    }),
+    true
+  );
+  assert.equal(
+    isRoleNonRecreateOnlyChange({
+      roles: [{ replicas: 2, backend_parameters: ['--foo'] }]
+    }),
+    false
+  );
+  assert.equal(
+    isRoleNonRecreateOnlyChange({
+      roles: [{ backend_parameters: ['--foo'] }]
+    }),
+    false
+  );
+  assert.equal(
+    isRoleNonRecreateOnlyChange({ roles: [{ replicas: 2 }], name: 'other' }),
+    false
+  );
+  assert.equal(isRoleNonRecreateOnlyChange({}), false);
+  assert.equal(isRoleNonRecreateOnlyChange({ roles: [] }), false);
+});

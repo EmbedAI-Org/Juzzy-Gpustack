@@ -903,7 +903,8 @@ EOF
 
 # The embedded PostgreSQL service executes gosu at runtime. Verify it in the
 # final image instead of relying on an earlier build stage's package state.
-RUN apt-get update -y \
+RUN rm -f /etc/apt/sources.list.d/pgdg.list \
+    && apt-get update -y \
     && apt-get install -y --no-install-recommends gosu \
     && command -v gosu \
     && gosu --version \

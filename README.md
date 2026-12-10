@@ -7,7 +7,7 @@
 - `docker-compose.yml`：应用编排及容器健康检查。
 - `scripts/docker-build-start.sh`：一键构建并启动脚本。
 
-前端会在 Docker 构建过程中编译，并打包进后端镜像。最终只需运行一个容器，前端页面和后端 API 使用相同域名与端口。
+前端会在 Docker 构建过程中编译，并打包进后端镜像。运行时包含 GPUStack 应用和独立 PostgreSQL 15 两个容器，前端页面和后端 API 使用相同域名与端口。
 
 ## 环境要求
 
@@ -33,7 +33,8 @@ Docker Desktop 已包含上述组件。无需在宿主机安装 Node.js、pnpm�
 1. 在 Node.js 22 构建阶段安装前端依赖并编译 `frontend/`。
 2. 将前端构建产物打包进后端镜像。
 3. 构建 GPUStack 后端镜像。
-4. 启动容器并等待健康检查通过。
+4. 启动独立 PostgreSQL 15 并等待数据库健康检查通过。
+5. 启动 GPUStack 并等待应用健康检查通过。
 
 启动成功后访问：
 
@@ -102,12 +103,39 @@ docker compose ps
 /readyz
 ```
 
+## PostgreSQL 连接
+
+独立 PostgreSQL 15 默认允许宿主机和局域网客户端连接：
+
+| 配置项 | 默认值 |
+| --- | --- |
+| 宿主机地址 | `127.0.0.1` |
+| 局域网地址 | `<宿主机IP>` |
+| 宿主机端口 | `54322` |
+| 容器端口 | `5432` |
+| 数据库 | `gpustack` |
+| 用户 | `gpustack` |
+| 密码 | `gpustack` |
+
+数据库配置直接写在 `docker-compose.yml` 中。GPUStack 容器内部通过
+`postgres:5432` 连接数据库，不使用宿主机映射端口 `54322`。
+
+默认绑定 `0.0.0.0`，会监听宿主机所有网卡。默认密码仅用于本地开发；部署到共享网络前
+应修改密码，并使用防火墙仅允许可信客户端访问 54322 端口，不要将 PostgreSQL 直接暴露到
+公网。只需本机连接时，可将 Compose 中的 `0.0.0.0` 改为 `127.0.0.1`。
+
 ## 常用运维命令
 
-查看实时日志：
+查看应用实时日志：
 
 ```bash
 docker compose logs -f gpustack-server
+```
+
+查看数据库实时日志：
+
+```bash
+docker compose logs -f postgres
 ```
 
 停止服务：
@@ -130,9 +158,13 @@ docker compose down
 
 ## 数据持久化
 
-应用数据保存在 Docker 命名卷 `gpustack-data` 中，挂载到容器的 `/var/lib/gpustack`。
+应用数据保存在 Docker 命名卷 `gpustack-data` 中，挂载到应用容器的
+`/var/lib/gpustack`。PostgreSQL 15 数据保存在 `postgres15-data` 中，挂载到数据库容器的
+`/var/lib/postgresql/data`。旧的 `postgres-data` 不会被挂载或删除，避免混用由其他
+PostgreSQL 主版本初始化的数据文件。旧内嵌数据库数据不会自动迁移。
 
-普通的停止、重启和 `docker compose down` 不会删除该数据卷。以下命令会删除数据卷及其中数据，请谨慎执行：
+普通的停止、重启和 `docker compose down` 不会删除数据卷。以下命令会删除当前 Compose 的
+应用和数据库数据卷及其中数据，请谨慎执行：
 
 ```bash
 docker compose down --volumes

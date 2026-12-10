@@ -65,7 +65,7 @@ database.db
 .data
 
 # Flask stuff:
-instance/
+/backend/instance/
 .webassets-cache
 
 # Scrapy stuff:

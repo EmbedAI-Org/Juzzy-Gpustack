@@ -7,10 +7,16 @@ controllers), **worker** (runs inference backends on a node), and **CLI** — se
 
 ## Project
 
+This is a monorepo: `frontend/` contains the React/Umi UI and `backend/` contains
+GPUStack. Backend paths below are relative to `backend/` unless otherwise stated.
+
 Stack: Python, FastAPI, SQLModel over SQLAlchemy (asyncio), Alembic, `uv` for dependency
 management. Higress fronts inference traffic as the AI gateway. The shipped artifact is
 a container image; the wheel is a build step inside it. Supported datastores are
 PostgreSQL, openGauss, MySQL and OceanBase.
+
+Build and start the combined frontend and backend image from the repository root with
+`./scripts/docker-build-start.sh`. Set `HOST_PORT` to override the default host port 3001.
 
 Directories whose contents are not obvious from the name:
 
@@ -35,7 +41,7 @@ hack/             the scripts behind every make target
 
 ## Code style
 
-Formatting and linting are enforced by pre-commit; run `make lint` before you finish.
+Formatting and linting are enforced by pre-commit; run `make -C backend lint` before you finish.
 
 - **black**, line length 88, `skip-string-normalization = true`. Do not convert `'…'` to
   `"…"` (or back) as a side effect — leave existing quoting alone.
@@ -47,7 +53,7 @@ Formatting and linting are enforced by pre-commit; run `make lint` before you fi
   regenerating them. Match the surrounding file's style in excluded files.
 - **shellcheck** runs over `hack/*.sh` with `-x`. New scripts start with
   `set -o errexit -o nounset -o pipefail` and source `hack/lib/init.sh`, like the
-  existing ones.
+  existing ones. Root-level scripts source `backend/hack/lib/init.sh` instead.
 - **Logging**: `logger = logging.getLogger(__name__)` at module top. There is a custom
   `TRACE` level (`gpustack/logging.py`) available as `logger.trace(...)` at runtime.
 - Type hints on public functions, `Optional[X]` / `List[X]` from `typing`; docstrings in
@@ -100,7 +106,7 @@ Rules:
 
 ## Tests
 
-- `make test` (i.e. `uv run pytest`). `tests/` mirrors the `gpustack/` package layout;
+- `make test` from `backend/` (i.e. `uv run pytest`). `tests/` mirrors the `gpustack/` package layout;
   put a new test next to its module's mirror directory.
 - Async tests use `@pytest.mark.asyncio` explicitly — there is no `asyncio_mode = auto`.
 - Root `conftest.py` provides module-scoped `temp_dir` and `config` fixtures (the latter

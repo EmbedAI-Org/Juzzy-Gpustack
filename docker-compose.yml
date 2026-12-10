@@ -1,0 +1,58 @@
+services:
+  postgres:
+    container_name: Juzzy-Gpustack-postgres
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: gpustack
+      POSTGRES_USER: gpustack
+      POSTGRES_PASSWORD: gpustack
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+    volumes:
+      - postgres15-data:/var/lib/postgresql/data
+    ports:
+      - "0.0.0.0:54322:5432"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"',
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  gpustack-server:
+    container_name: Juzzy-Gpustack
+    image: ${IMAGE_NAME:-juzzy-gpustack}:${GPUSTACK_TAG:-local}
+    build:
+      context: .
+      dockerfile: backend/pack/Dockerfile
+      args:
+        PYTHON_VERSION: ${PYTHON_VERSION:-3.12}
+        UI_DOWNLOAD: "false"
+        GIT_COMMIT: ${GIT_COMMIT:-local}
+        GIT_VERSION: ${GIT_VERSION:-v0.0.0}
+        GPUSTACK_UI_VERSION: ${GPUSTACK_UI_VERSION:-local}
+        UBUNTU_MIRROR: ${UBUNTU_MIRROR:-}
+    restart: unless-stopped
+    environment:
+      GPUSTACK_DATABASE_URL: postgresql://gpustack:gpustack@postgres:5432/gpustack
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - gpustack-data:/var/lib/gpustack
+    ports:
+      - "${HOST_PORT:-3001}:80"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 300s
+
+volumes:
+  gpustack-data: {}
+  postgres15-data: {}

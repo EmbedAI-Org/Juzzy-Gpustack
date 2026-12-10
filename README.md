@@ -1,249 +1,178 @@
-<br>
+# Juzzy GPUStack
 
-<p align="center">
-    <img alt="GPUStack" src="https://raw.githubusercontent.com/gpustack/gpustack/main/docs/assets/gpustack-logo.png" width="300px"/>
-</p>
-<br>
+这是一个前后端整合的 GPUStack 项目：
 
-<p align="center">
-    <a href="https://docs.gpustack.ai" target="_blank">
-        <img alt="Documentation" src="https://img.shields.io/badge/Docs-GPUStack-blue?logo=readthedocs&logoColor=white"></a>
-    <a href="./LICENSE" target="_blank">
-        <img alt="License" src="https://img.shields.io/github/license/gpustack/gpustack?logo=github&logoColor=white&label=License&color=blue"></a>
-    <a href="https://discord.gg/VXYJzuaqwD" target="_blank">
-        <img alt="Discord" src="https://img.shields.io/badge/Discord-GPUStack-blue?logo=discord&logoColor=white"></a>
-    <a href="https://twitter.com/intent/follow?screen_name=gpustack_ai" target="_blank">
-        <img alt="Follow on X(Twitter)" src="https://img.shields.io/twitter/follow/gpustack_ai?logo=X"></a>
-</p>
-<br>
+- `frontend/`：React / Umi 前端源码。
+- `backend/`：Python / FastAPI 后端源码。
+- `docker-compose.yml`：应用编排及容器健康检查。
+- `scripts/docker-build-start.sh`：一键构建并启动脚本。
 
-<p align="center">
-  <a href="./README.md">English</a> |
-  <a href="./README_CN.md">简体中文</a> |
-  <a href="./README_JP.md">日本語</a>
-</p>
+前端会在 Docker 构建过程中编译，并打包进后端镜像。运行时包含 GPUStack 应用和独立 PostgreSQL 15 两个容器，前端页面和后端 API 使用相同域名与端口。
 
-<br>
+## 环境要求
 
-## Overview
+宿主机只需安装：
 
-GPUStack is an open-source GPU cluster manager for AI model serving and GPU instance provisioning. It configures and orchestrates inference engines — vLLM, SGLang, TensorRT-LLM, or your own — and lets you launch SSH-accessible GPU instances on demand. Its core features include:
+- Docker
+- Docker Compose 插件（Docker Compose v2）
 
-- **Multi-Cluster GPU Management.** Manages GPU clusters across on-premises servers, Kubernetes clusters, and cloud providers. Supports GPU slicing for model deployments and GPU instances, with configurable VRAM and compute allocations.
-- **Pluggable Inference Engines.** Automatically configures high-performance inference engines such as vLLM, SGLang, and TensorRT-LLM. You can also add custom inference engines as needed.
-- **Day 0 Model Support.** GPUStack's pluggable engine architecture enables you to deploy new models on the day they are released.
-- **Performance-Optimized Configurations.** Offers pre-tuned modes for low latency or high throughput. Supports prefill/decode disaggregation with independently configurable replicas and resources for each phase. Platform-managed shared KV cache lets compatible deployments and replicas reuse cached prefixes, with L2 storage extending capacity and reuse across nodes. It also includes built-in support for speculative decoding methods such as EAGLE3, MTP, and N-grams.
-- **Built-in Benchmarking.** Auto Tune automatically explores concurrency or request rates to find peak throughput or the highest concurrency that meets your service-level objectives (SLOs).
-- **GPU Instances.** Launches SSH-accessible GPU instances on demand for development, fine-tuning, and interactive workloads.
-- **Enterprise-Grade Operations.** Offers support for automated failure recovery, load balancing, monitoring, authentication, and access control.
+Docker Desktop 已包含上述组件。无需在宿主机安装 Node.js、pnpm、Python、uv 等开发环境。
 
-## Architecture
+构建过程需要访问网络以下载基础镜像和项目依赖。首次构建耗时较长，请确保 Docker 有足够的磁盘空间和内存。
 
-GPUStack enables development teams, IT organizations, and service providers to deliver Model-as-a-Service at scale. It supports industry-standard APIs for LLM, voice, image, and video models. The platform includes built-in user authentication and access control, real-time monitoring of GPU performance and utilization, and detailed metering of token usage and API request rates.
+## 一键构建并启动
 
-The figure below illustrates how a single GPUStack server can manage multiple GPU clusters across both on-premises and cloud environments. The GPUStack scheduler allocates GPUs to maximize resource utilization and selects the appropriate inference engines for optimal performance. Administrators also gain full visibility into system health and metrics through integrated Grafana and Prometheus dashboards.
-
-![gpustack-v2-architecture](docs/assets/gpustack-v2-architecture.png)
-
-## Cluster Visibility at a Glance
-
-The GPU Cluster Topology view in [GPUStack Enterprise](https://gpustack.ai/enterprise/) provides a live, bird's-eye view of your entire fleet — every worker, GPU, and model deployment in one place, with real-time utilization, allocation, and health status.
-
-![gpustack-cluster-topology](docs/assets/cluster-topology.png)
-
-## Optimized Inference Performance
-
-GPUStack's automated engine selection and parameter optimization deliver strong inference performance out of the box. The following figure shows throughput improvements over default vLLM configurations:
-
-![h200-throughput-comparison](docs/assets/h200-throughput-comparison.png)
-
-For detailed benchmarking methods and results, visit our [Inference Performance Lab](https://docs.gpustack.ai/latest/performance-lab/overview/).
-
-Discover what your deployment can handle with GPUStack's built-in benchmarking. **Auto Tune** adaptively adjusts load to uncover peak throughput or find the highest concurrency that meets your service-level objectives (SLOs), with detailed throughput and latency charts to guide capacity planning.
-
-![gpustack-benchmark](docs/assets/benchmark.png)
-
-## Supported Accelerators
-
-GPUStack supports a wide range of accelerators for AI inference:
-
-- **NVIDIA GPU**
-- **AMD GPU**
-- **Ascend NPU**
-- **Hygon DCU**
-- **MThreads GPU**
-- **Iluvatar GPU**
-- **MetaX GPU**
-- **Cambricon MLU**
-- **T-Head PPU**
-
-For detailed requirements and setup instructions, see the [Installation Requirements](https://docs.gpustack.ai/latest/installation/requirements/) documentation.
-
-## Quick Start
-
-### Prerequisites
-
-1. A node with at least one NVIDIA GPU. For other GPU types, please check the guidelines in the GPUStack UI when adding a worker, or refer to the [Installation documentation](https://docs.gpustack.ai/latest/installation/requirements/) for more details.
-2. Ensure the NVIDIA driver, [Docker](https://docs.docker.com/engine/install/) and [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/install-guide.html) are installed on the worker node.
-3. (Optional) A CPU node for hosting the GPUStack server. The GPUStack server does not require a GPU and can run on a CPU-only machine. [Docker](https://docs.docker.com/engine/install/) must be installed. Docker Desktop (for Windows and macOS) is also supported. If no dedicated CPU node is available, the GPUStack server can be installed on the same machine as a GPU worker node.
-4. Only Linux is supported for GPUStack worker nodes. If you use Windows, consider using WSL2 and avoid using Docker Desktop. macOS is not supported for GPUStack worker nodes.
-
-### Install GPUStack
-
-Run the following command to install and start the GPUStack server using Docker:
+在仓库根目录执行：
 
 ```bash
-sudo docker run -d --name gpustack \
-    --restart unless-stopped \
-    -p 80:80 \
-    --volume gpustack-data:/var/lib/gpustack \
-    gpustack/gpustack
+./scripts/docker-build-start.sh
 ```
 
-<details>
-<summary>Alternative: Use Quay Container Registry Mirror</summary>
+脚本会依次完成：
 
-If you cannot pull images from `Docker Hub` or the download is very slow, you can use our `Quay.io` mirror by pointing your registry to `quay.io`:
+1. 在 Node.js 22 构建阶段安装前端依赖并编译 `frontend/`。
+2. 将前端构建产物打包进后端镜像。
+3. 构建 GPUStack 后端镜像。
+4. 启动独立 PostgreSQL 15 并等待数据库健康检查通过。
+5. 启动 GPUStack 并等待应用健康检查通过。
+
+启动成功后访问：
+
+```text
+http://localhost:3001
+```
+
+### 自定义宿主机端口
+
+默认使用宿主机 3001 端口。如果该端口已被占用，可以指定其他端口：
 
 ```bash
-sudo docker run -d --name gpustack \
-    --restart unless-stopped \
-    -p 80:80 \
-    --volume gpustack-data:/var/lib/gpustack \
-    quay.io/gpustack/gpustack \
-    --system-default-container-registry quay.io
+HOST_PORT=8080 ./scripts/docker-build-start.sh
 ```
-</details>
 
-Check the GPUStack startup logs:
+然后访问：
+
+```text
+http://localhost:8080
+```
+
+### 启动超时时间
+
+默认最多等待 600 秒。首次启动较慢时，可以延长等待时间：
 
 ```bash
-sudo docker logs -f gpustack
+STARTUP_TIMEOUT=900 ./scripts/docker-build-start.sh
 ```
 
-After GPUStack starts, run the following command to get the default admin password:
+### 自定义 Ubuntu 软件源
+
+构建默认使用 Ubuntu 官方 HTTPS 软件源。需要指定镜像站时，通过 `UBUNTU_MIRROR`
+传入完整的软件源路径，例如 ARM64：
 
 ```bash
-sudo docker exec gpustack cat /var/lib/gpustack/initial_admin_password
+UBUNTU_MIRROR=https://mirrors.tuna.tsinghua.edu.cn/ubuntu-ports \
+  ./scripts/docker-build-start.sh
 ```
 
-Open your browser and navigate to `http://your_host_ip` to access the GPUStack UI. Use the default username `admin` and the password you retrieved above to log in.
+x86_64 可将路径替换为 `https://mirrors.tuna.tsinghua.edu.cn/ubuntu`。
 
-### Set Up a GPU Cluster
+## 直接使用 Docker Compose
 
-1. On the GPUStack UI, navigate to the `Clusters` page.
-
-2. Click the `Add Cluster` button.
-
-3. Select `Docker` as the cluster provider.
-
-4. Fill in the `Name` and `Description` fields for the new cluster, then click the `Save` button.
-
-5. Follow the UI guidelines to configure the new worker node. You will need to run a Docker command on the worker node to connect it to the GPUStack server. The command will look similar to the following:
-
-    ```bash
-    sudo docker run -d --name gpustack-worker \
-          --restart=unless-stopped \
-          --privileged \
-          --network=host \
-          --volume /var/run/docker.sock:/var/run/docker.sock \
-          --volume gpustack-data:/var/lib/gpustack \
-          --runtime nvidia \
-          gpustack/gpustack \
-          --server-url http://your_gpustack_server_url \
-          --token your_worker_token \
-          --advertise-address 192.168.1.2
-    ```
-
-6. Execute the command on the worker node to connect it to the GPUStack server.
-
-7. After the worker node connects successfully, it will appear on the `Workers` page in the GPUStack UI.
-
-### Deploy a Model
-
-1. Navigate to the `Catalog` page in the GPUStack UI.
-
-2. Select the `Qwen3.5-0.8B` model from the list of available models.
-
-![deploy qwen3 from catalog](docs/assets/quick-start/quick-start-qwen3.png)
-
-3. After the deployment compatibility checks pass, click the `Save` button to deploy the model.
-
-4. GPUStack will start downloading the model files and deploying the model. When the deployment status shows `Running`, the model has been deployed successfully.
-
-![model is running](docs/assets/quick-start/model-running.png)
-
-5. Click `Playground - Chat` in the navigation menu, check that the model `qwen3.5-0.8b` is selected from the top-right `Model` dropdown. Now you can chat with the model in the UI playground.
-
-![quick chat](docs/assets/quick-start/quick-chat.png)
-
-### Use the model via API
-
-1. Navigate to the `Access Control` > `API Keys` page, then click the `New API Key` button.
-
-2. Fill in the `Name` and click the `Save` button.
-
-3. Copy the generated API key and save it somewhere safe. Please note that you can only see it once on creation.
-
-4. You can now use the API key to access the OpenAI-compatible API endpoints provided by GPUStack. For example, use curl as the following:
+也可以不使用脚本，直接构建并启动：
 
 ```bash
-# Replace `your_api_key` and `your_gpustack_server_url`
-# with your actual API key and GPUStack server URL.
-export GPUSTACK_API_KEY=your_api_key
-curl http://your_gpustack_server_url/v1/chat/completions \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer $GPUSTACK_API_KEY" \
-  -d '{
-    "model": "qwen3.5-0.8b",
-    "messages": [
-      {
-        "role": "system",
-        "content": "You are a helpful assistant."
-      },
-      {
-        "role": "user",
-        "content": "Tell me a joke."
-      }
-    ],
-    "stream": true
-  }'
+docker compose up --build -d
 ```
 
-## Documentation
+自定义端口：
 
-Please see the [official docs site](https://docs.gpustack.ai) for complete documentation.
+```bash
+HOST_PORT=8080 docker compose up --build -d
+```
 
-## Build
+查看健康状态：
 
-1. Install [Docker](https://docs.docker.com/engine/install/).
+```bash
+docker compose ps
+```
 
-2. Run `make package`.
+健康检查接口：
 
-## Join Community
+```text
+/healthz
+/readyz
+```
 
-Any issues or have suggestions, feel free to join our [Community](https://discord.gg/VXYJzuaqwD) for support.
+## PostgreSQL 连接
 
-## Contributing
+独立 PostgreSQL 15 默认允许宿主机和局域网客户端连接：
 
-Please read the [Contributing Guide](./docs/contributing.md) if you're interested in contributing to GPUStack.
+| 配置项 | 默认值 |
+| --- | --- |
+| 宿主机地址 | `127.0.0.1` |
+| 局域网地址 | `<宿主机IP>` |
+| 宿主机端口 | `54322` |
+| 容器端口 | `5432` |
+| 数据库 | `gpustack` |
+| 用户 | `gpustack` |
+| 密码 | `gpustack` |
 
-Thanks to all of our contributors!
+数据库配置直接写在 `docker-compose.yml` 中。GPUStack 容器内部通过
+`postgres:5432` 连接数据库，不使用宿主机映射端口 `54322`。
 
-<a href="https://github.com/gpustack/gpustack/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=gpustack/gpustack" alt="GPUStack contributors" />
-</a>
+默认绑定 `0.0.0.0`，会监听宿主机所有网卡。默认密码仅用于本地开发；部署到共享网络前
+应修改密码，并使用防火墙仅允许可信客户端访问 54322 端口，不要将 PostgreSQL 直接暴露到
+公网。只需本机连接时，可将 Compose 中的 `0.0.0.0` 改为 `127.0.0.1`。
 
-## License
+## 常用运维命令
 
-Copyright (c) 2024-2026 The GPUStack authors
+查看应用实时日志：
 
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at [LICENSE](./LICENSE) file for details.
+```bash
+docker compose logs -f gpustack-server
+```
 
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
+查看数据库实时日志：
+
+```bash
+docker compose logs -f postgres
+```
+
+停止服务：
+
+```bash
+docker compose stop
+```
+
+重新启动已有容器：
+
+```bash
+docker compose start
+```
+
+停止并删除容器：
+
+```bash
+docker compose down
+```
+
+## 数据持久化
+
+应用数据保存在 Docker 命名卷 `gpustack-data` 中，挂载到应用容器的
+`/var/lib/gpustack`。PostgreSQL 15 数据保存在 `postgres15-data` 中，挂载到数据库容器的
+`/var/lib/postgresql/data`。旧的 `postgres-data` 不会被挂载或删除，避免混用由其他
+PostgreSQL 主版本初始化的数据文件。旧内嵌数据库数据不会自动迁移。
+
+普通的停止、重启和 `docker compose down` 不会删除数据卷。以下命令会删除当前 Compose 的
+应用和数据库数据卷及其中数据，请谨慎执行：
+
+```bash
+docker compose down --volumes
+```
+
+## 本地开发
+
+Docker 构建不依赖本地开发工具。如需分别开发前后端：
+
+- 前端：进入 `frontend/`，使用 Node.js 22 和 pnpm 9.3.0，执行 `pnpm install --frozen-lockfile`、`pnpm dev` 或 `pnpm build`。
+- 后端：在仓库根目录使用 `make -C backend install`、`make -C backend lint` 和 `make -C backend test`。

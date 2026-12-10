@@ -1,5 +1,19 @@
+.git/
+.github/
 build/
 dist/
+backend/build/
+backend/dist/
+backend/gpustack/ui/
+frontend/dist/
+frontend/node_modules/
+frontend/.umi/
+frontend/.umi-production/
+frontend/.umi-test/
+frontend/.mfsu/
+frontend/src/.umi/
+frontend/src/.umi-production/
+frontend/src/.umi-test/
 
 **/__pycache__/
 .mypy_cache/
@@ -12,5 +26,5 @@ dist/
 .data
 
 # Offline docs are built in their own stage.
-gpustack/help/
-mkdocs.offline.generated.yml
+backend/gpustack/help/
+backend/mkdocs.offline.generated.yml

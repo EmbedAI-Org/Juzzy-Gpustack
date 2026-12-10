@@ -16,7 +16,7 @@ downloads/
 eggs/
 .eggs/
 lib/
-!hack/lib/
+!backend/hack/lib/
 lib64/
 parts/
 sdist/
@@ -65,14 +65,14 @@ database.db
 .data
 
 # Flask stuff:
-instance/
+/backend/instance/
 .webassets-cache
 
 # Scrapy stuff:
 .scrapy
 
 # Sphinx documentation
-docs/_build/
+backend/docs/_build/
 
 # PyBuilder
 target/
@@ -108,6 +108,7 @@ celerybeat-schedule
 
 # Environments
 .env
+!frontend/.env
 .venv
 env/
 venv/
@@ -123,11 +124,11 @@ venv.bak/
 .ropeproject
 
 # mkdocs documentation
-/site
-/.docs-build-*/
-/.docs-preview-*/
-/.docs-root-*/
-/mkdocs.offline.generated.yml
+/backend/site
+/backend/.docs-build-*/
+/backend/.docs-preview-*/
+/backend/.docs-root-*/
+/backend/mkdocs.offline.generated.yml
 
 # mypy
 .mypy_cache/
@@ -159,11 +160,11 @@ __pycache__/
 .idea
 
 # GPUStack related
-*/third_party/bin
-*/ui/
-# Narrower than the pattern above on purpose: `*/help/` would also swallow a
-# docs/help/ section if anyone ever adds one.
-/gpustack/help/
+/backend/gpustack/third_party/bin
+/backend/gpustack/ui/
+# Narrower than a wildcard on purpose: `*/help/` would also swallow a docs/help/
+# section if anyone ever adds one.
+/backend/gpustack/help/
 *.ma
 
 # macOS
@@ -177,12 +178,12 @@ kubeconfig
 # dependency is pinned to an exact version, so Chart.lock adds no resolution
 # information that Chart.yaml does not already carry — tracking it only creates
 # a second place to forget when a dependency is bumped.
-charts/gpustack-chart/charts/
-charts/gpustack-chart/Chart.lock
+backend/charts/gpustack-chart/charts/
+backend/charts/gpustack-chart/Chart.lock
 
 # Others
 .claude
 
 # avoid ignoring var in rootfs
-!/pack/rootfs/var
-!/pack/rootfs/var/**
+!/backend/pack/rootfs/var
+!/backend/pack/rootfs/var/**

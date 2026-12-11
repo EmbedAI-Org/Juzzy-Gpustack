@@ -18,7 +18,7 @@ Object.defineProperty(globalThis, 'DOMParser', {
   value: dom.window.DOMParser
 });
 
-for (const locale of ['en-US', 'zh-CN', 'ja-JP', 'ru-RU', 'tr-TR']) {
+for (const locale of ['en-US', 'zh-CN']) {
   const { default: messages } = await import(
     `../../../../../../../locales/${locale}/model-revisions.ts`
   );

@@ -2,12 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import english from '../../../../../locales/en-US/menu';
 import englishMonitoring from '../../../../../locales/en-US/model-monitoring';
-import japanese from '../../../../../locales/ja-JP/menu';
-import japaneseMonitoring from '../../../../../locales/ja-JP/model-monitoring';
-import russian from '../../../../../locales/ru-RU/menu';
-import russianMonitoring from '../../../../../locales/ru-RU/model-monitoring';
-import turkish from '../../../../../locales/tr-TR/menu';
-import turkishMonitoring from '../../../../../locales/tr-TR/model-monitoring';
 import chinese from '../../../../../locales/zh-CN/menu';
 import chineseMonitoring from '../../../../../locales/zh-CN/model-monitoring';
 

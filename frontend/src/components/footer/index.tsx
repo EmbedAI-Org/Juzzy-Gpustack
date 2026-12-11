@@ -1,11 +1,11 @@
-import { GPUStackVersionAtom } from '@/atoms/user';
-import VersionInfo, { modalConfig } from '@/components/version-info';
-import { documentationPaths } from '@/constants/documentation';
-import { getDocumentationUrl } from '@/utils/documentation';
+//import { GPUStackVersionAtom } from '@/atoms/user';
+//import VersionInfo, { modalConfig } from '@/components/version-info';
+//import { documentationPaths } from '@/constants/documentation';
+//import { getDocumentationUrl } from '@/utils/documentation';
 import { useIntl } from '@umijs/max';
-import { Button, Divider, Modal, Typography } from 'antd';
+//import { Button, Divider, Modal, Typography } from 'antd';
 import { createStyles } from 'antd-style';
-import { useAtomValue } from 'jotai';
+//import { useAtomValue } from 'jotai';
 import styled from 'styled-components';
 
 const CompanyWrapper = styled.div`
@@ -34,10 +34,11 @@ const useStyles = createStyles(({ token, css }) => ({
 
 const Footer: React.FC = () => {
   const intl = useIntl();
-  const [modal, contextHolder] = Modal.useModal();
+  //const [modal, contextHolder] = Modal.useModal();
   const { styles } = useStyles();
-  const version = useAtomValue(GPUStackVersionAtom);
+  //const version = useAtomValue(GPUStackVersionAtom);
 
+  /*
   const showVersion = () => {
     modal.info({
       ...modalConfig,
@@ -45,25 +46,29 @@ const Footer: React.FC = () => {
       content: <VersionInfo intl={intl} />
     });
   };
+  */
 
   return (
     <>
-      {contextHolder}
+      {/* {contextHolder} */}
       <div className={styles.footer}>
         <div className="footer-content">
           <div className="footer-content-left">
             <div className={styles['footer-content-left-text']}>
+              {/*
               <CompanyWrapper>
                 <span>&copy;</span>
                 <span> {new Date().getFullYear()}</span>
                 <Typography.Link
-                  href="https://gpustack.ai"
+                  href="https://cageclaw.cn"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
                   {intl.formatMessage({ id: 'settings.company' })}
                 </Typography.Link>
               </CompanyWrapper>
+              */}
+              {/*Help 暂时注释隐藏
               <Divider orientation="vertical" />
               <Button
                 type="link"
@@ -74,9 +79,12 @@ const Footer: React.FC = () => {
                 {intl.formatMessage({ id: 'common.button.help' })}
               </Button>
               <Divider orientation="vertical" />
+              */}
+              {/*
               <Button type="link" size="small" onClick={showVersion}>
                 {version?.version}
               </Button>
+              */}
             </div>
           </div>
         </div>

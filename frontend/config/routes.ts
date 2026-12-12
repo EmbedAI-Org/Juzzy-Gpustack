@@ -46,6 +46,7 @@ const baseRoutes = [
         icon: 'icon-embedding',
         selectedIcon: 'icon-embedding-filled',
         defaultIcon: 'icon-embedding',
+        hideInMenu:true,
         component: './playground/embedding/index'
       },
       {
@@ -56,6 +57,7 @@ const baseRoutes = [
         icon: 'icon-reranker',
         selectedIcon: 'icon-reranker-filled',
         defaultIcon: 'icon-reranker',
+        hideInMenu:true,
         component: './playground/rerank/index'
       },
       {
@@ -66,6 +68,7 @@ const baseRoutes = [
         icon: 'icon-alt-route',
         selectedIcon: 'icon-alt-route',
         defaultIcon: 'icon-alt-route',
+        hideInMenu:true,
         component: './playground/decision/index'
       },
       {
@@ -76,6 +79,7 @@ const baseRoutes = [
         icon: 'icon-image1',
         selectedIcon: 'icon-image-filled',
         defaultIcon: 'icon-image1',
+        hideInMenu:true,
         component: './playground/images/index'
       },
       {
@@ -86,6 +90,7 @@ const baseRoutes = [
         icon: 'icon-audio1',
         selectedIcon: 'icon-audio-filled',
         defaultIcon: 'icon-audio1',
+        hideInMenu:true,
         component: './playground/speech/index'
       },
       {
@@ -96,6 +101,7 @@ const baseRoutes = [
         icon: 'icon-video-outline',
         selectedIcon: 'icon-video-filled02',
         defaultIcon: 'icon-video-outline',
+        hideInMenu:true,
         component: './playground/video/index'
       }
     ]
@@ -164,6 +170,7 @@ const baseRoutes = [
         selectedIcon: 'icon-extension-filled',
         defaultIcon: 'icon-extension-outline',
         access: 'canSeeOrgAdmin',
+        hideInMenu:true,
         component: './maas-provider/index'
       },
       {
@@ -275,6 +282,7 @@ const baseRoutes = [
         icon: 'icon-database-outlined',
         selectedIcon: 'icon-database-filled',
         defaultIcon: 'icon-database-outlined',
+        hideInMenu:true,
         component: './gpu-service/storage'
       },
       {
@@ -290,6 +298,7 @@ const baseRoutes = [
         access: 'canSeeOrgAdmin',
         selectedIcon: 'icon-storage-filled',
         defaultIcon: 'icon-storage-outlined',
+        hideInMenu:true,
         component: './gpu-service/storage-types'
       },
       {
@@ -299,6 +308,7 @@ const baseRoutes = [
         icon: 'icon-ssh-outlined',
         selectedIcon: 'icon-ssh-filled',
         defaultIcon: 'icon-ssh-outlined',
+        hideInMenu:true,
         component: './gpu-service/public-keys'
       }
     ]
@@ -366,6 +376,7 @@ const baseRoutes = [
         icon: 'icon-credential-outline',
         selectedIcon: 'icon-credential-filled',
         defaultIcon: 'icon-credential-outline',
+        hideInMenu:true,
         component: './cluster-management/credentials'
       }
     ]
@@ -401,7 +412,8 @@ const baseRoutes = [
         icon: 'icon-billing-outlined',
         selectedIcon: 'icon-billing-filled',
         defaultIcon: 'icon-billing-outlined',
-        hideInMenu: process.env.ENABLE_ENTERPRISE === 'true',
+        hideInMenu:true,
+        //hideInMenu: process.env.ENABLE_ENTERPRISE === 'true',
         // OSS exposes the menu as a teaser for the enterprise billing
         // module. The page itself just renders an upsell notice — the real
         // billing UI lives in the enterprise plugin and shadows this route
@@ -426,6 +438,7 @@ const baseRoutes = [
         icon: 'icon-org-outlined',
         selectedIcon: 'icon-org-filled',
         defaultIcon: 'icon-org-outlined',
+        hideInMenu:true,
         // OSS exposes the menu to platform admins as a teaser for the
         // enterprise multi-tenancy module. The page itself just renders
         // an upsell notice — the real CRUD UI lives in the enterprise

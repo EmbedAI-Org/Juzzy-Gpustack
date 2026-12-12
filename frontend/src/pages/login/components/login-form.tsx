@@ -1,4 +1,4 @@
-import LogoIcon from '@/assets/images/Juzhi.png';
+import LogoIcon from '@/assets/images/gpustack-logo-2.png';
 import { userAtom } from '@/atoms/user';
 import { history, useIntl, useModel } from '@umijs/max';
 import { Button, Divider, Form, Spin, message } from 'antd';

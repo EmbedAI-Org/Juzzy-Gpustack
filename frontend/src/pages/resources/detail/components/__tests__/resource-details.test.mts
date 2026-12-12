@@ -154,7 +154,10 @@ function resolvedDetail() {
 }
 
 async function render(
-  Component: typeof ConfigurationTab | typeof OverviewTab | typeof ResourceHeader,
+  Component:
+    | typeof ConfigurationTab
+    | typeof OverviewTab
+    | typeof ResourceHeader,
   data = structuredClone(unresolvedDetail),
   kind: 'gpu' | 'worker' = 'gpu'
 ) {
@@ -211,9 +214,9 @@ test('configuration does not borrow UUID or driver/runtime from an unresolved ra
 test('gpu header summary leaves the unresolved device UUID unavailable', async () => {
   const view = await render(ResourceHeader);
   try {
-    const uuid = [...document.querySelectorAll('.ant-descriptions-item-label')].find(
-      (label) => label.textContent === 'GPU UUID'
-    )!;
+    const uuid = [
+      ...document.querySelectorAll('.ant-descriptions-item-label')
+    ].find((label) => label.textContent === 'GPU UUID')!;
     assert.equal(uuid.nextElementSibling?.textContent, '—');
   } finally {
     await view.unmount();
@@ -237,7 +240,9 @@ test('configuration preserves metadata for a uniquely indexed chip on a multi-ch
 test('gpu header summary preserves the matching UUID and scheduling allocation for a resolved chip', async () => {
   const view = await render(ResourceHeader, resolvedDetail());
   try {
-    const labels = [...document.querySelectorAll('.ant-descriptions-item-label')];
+    const labels = [
+      ...document.querySelectorAll('.ant-descriptions-item-label')
+    ];
     assert.equal(
       labels.find((label) => label.textContent === 'GPU UUID')!
         .nextElementSibling?.textContent,

@@ -10,7 +10,7 @@ import { useModel } from '@@/plugin-model';
 import { DiscordOutlined, GithubOutlined } from '@ant-design/icons';
 import { DropdownActions, IconFont, useBodyScroll } from '@gpustack/core-ui';
 import { history, useIntl, useNavigate } from '@umijs/max';
-import { Avatar, Button, Divider, Modal } from 'antd';
+import { Avatar, Divider, Modal } from 'antd';
 import { useAtom } from 'jotai';
 import { useMemo } from 'react';
 import styled from 'styled-components';
@@ -387,7 +387,7 @@ export const ExtraContent = (props: { isDarkTheme?: boolean }) => {
         )}
       </div>
       */}
-       {/*
+      {/*
       {!plugin && (
         <DropdownActions
           menu={{ ...helpMenu }}

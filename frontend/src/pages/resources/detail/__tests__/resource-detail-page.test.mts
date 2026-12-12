@@ -65,8 +65,10 @@ mock.module(new URL('../components/detail.module.less', import.meta.url).href, {
   defaultExport: {}
 });
 mock.module(
-  new URL('../../../_components/page-breadcrumb/index.module.less', import.meta.url)
-    .href,
+  new URL(
+    '../../../_components/page-breadcrumb/index.module.less',
+    import.meta.url
+  ).href,
   { defaultExport: {} }
 );
 mock.module(new URL('../components/gpu-switcher.tsx', import.meta.url).href, {

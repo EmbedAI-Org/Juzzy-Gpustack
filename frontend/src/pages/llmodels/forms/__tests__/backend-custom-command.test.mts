@@ -444,9 +444,7 @@ test('changing the deployment backend in PD edit mode asks before replacing inhe
     assert.equal(onBackendChange.mock.callCount(), 0);
 
     await act(async () =>
-      dialog
-        .querySelector<HTMLButtonElement>('button.ant-btn-primary')!
-        .click()
+      dialog.querySelector<HTMLButtonElement>('button.ant-btn-primary')!.click()
     );
     assert.equal(form.getFieldValue('backend'), 'SGLang');
     assert.equal(onBackendChange.mock.callCount(), 1);

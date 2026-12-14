@@ -27,7 +27,9 @@ const MARKERS = ['ENTERPRISE_PLUGIN_BLOCK_START', 'gpustack-ui-enterprise'];
 const run = (command) => execSync(command, { encoding: 'utf8' });
 
 const stagedFiles = new Set(
-  run('git diff --cached --name-only --diff-filter=ACM').split('\n').filter(Boolean)
+  run('git diff --cached --name-only --diff-filter=ACM')
+    .split('\n')
+    .filter(Boolean)
 );
 
 const offenders = [];

@@ -175,7 +175,8 @@ const { FormContext } = await import('../../config/form-context.ts');
 const { rolesFormToPayload, rolesSpecToForm } =
   await import('../roles/transform.ts');
 const { default: RoleBackend } = await import('../roles/role-backend.tsx');
-const { default: RouterCommandHelp } = await import('../router-command-help.tsx');
+const { default: RouterCommandHelp } =
+  await import('../router-command-help.tsx');
 const parent = {
   backend: 'vLLM',
   backend_version: '1.0',
@@ -743,7 +744,9 @@ test('switching a role back to inherit a different parent backend clears stale b
   try {
     // Parent is SGLang while decode was explicitly vLLM -> inheriting switches engines and clears params
     await act(async () =>
-      root.render(createElement(Harness, { key: 'diff', parentBackend: 'SGLang' }))
+      root.render(
+        createElement(Harness, { key: 'diff', parentBackend: 'SGLang' })
+      )
     );
     const selectDiff = container.querySelector<HTMLSelectElement>(
       'select[aria-label="models.form.backend"]'
@@ -753,7 +756,9 @@ test('switching a role back to inherit a different parent backend clears stale b
     )!;
     await act(async () => {
       selectDiff.value = inheritOption.value;
-      selectDiff.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+      selectDiff.dispatchEvent(
+        new dom.window.Event('change', { bubbles: true })
+      );
     });
     assert.deepEqual(
       ref.current!.getFieldValue(['roles', 0, 'backend_parameters']),
@@ -768,7 +773,9 @@ test('switching a role back to inherit a different parent backend clears stale b
 
     // Parent is vLLM and decode was also vLLM -> inheriting keeps the same engine's params
     await act(async () =>
-      root.render(createElement(Harness, { key: 'same', parentBackend: 'vLLM' }))
+      root.render(
+        createElement(Harness, { key: 'same', parentBackend: 'vLLM' })
+      )
     );
     const selectSame = container.querySelector<HTMLSelectElement>(
       'select[aria-label="models.form.backend"]'
@@ -778,7 +785,9 @@ test('switching a role back to inherit a different parent backend clears stale b
     )!;
     await act(async () => {
       selectSame.value = inheritSame.value;
-      selectSame.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+      selectSame.dispatchEvent(
+        new dom.window.Event('change', { bubbles: true })
+      );
     });
     assert.deepEqual(
       ref.current!.getFieldValue(['roles', 0, 'backend_parameters']),

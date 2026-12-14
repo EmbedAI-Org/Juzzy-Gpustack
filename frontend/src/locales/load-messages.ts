@@ -20,11 +20,11 @@ const EAGER_LOCALES = ['en-US', 'zh-CN'];
  */
 const contexts: Record<string, () => any> = {
   // @ts-ignore
-  'ja-JP': () => require.context('./ja-JP', false, /\.ts$/, 'lazy-once'),
+  //'ja-JP': () => require.context('./ja-JP', false, /\.ts$/, 'lazy-once'),
   // @ts-ignore
-  'ru-RU': () => require.context('./ru-RU', false, /\.ts$/, 'lazy-once'),
+  //'ru-RU': () => require.context('./ru-RU', false, /\.ts$/, 'lazy-once'),
   // @ts-ignore
-  'tr-TR': () => require.context('./tr-TR', false, /\.ts$/, 'lazy-once')
+  //'tr-TR': () => require.context('./tr-TR', false, /\.ts$/, 'lazy-once')
 };
 
 const loaded = new Set<string>(EAGER_LOCALES);

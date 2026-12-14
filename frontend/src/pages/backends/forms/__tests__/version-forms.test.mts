@@ -57,7 +57,8 @@ mock.module('@gpustack/core-ui', {
   namedExports: {
     AutoTooltip: box,
     BaseSelect: box,
-    CollapseContainer: ({ children }: any) => createElement('div', null, children),
+    CollapseContainer: ({ children }: any) =>
+      createElement('div', null, children),
     CopyButton: ({ children }: any) => createElement('button', null, children),
     Input: {
       Input: ({ label, trim, placeholder }: any) =>

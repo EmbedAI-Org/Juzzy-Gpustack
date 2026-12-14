@@ -40,9 +40,8 @@ mock.module('@umijs/max', { namedExports: { request } });
 // touches them.
 mock.module('@gpustack/core-ui', { namedExports: { icons: {} } });
 
-const { queryCloudInstanceTypes, queryCloudOSImages } = await import(
-  '../index.ts'
-);
+const { queryCloudInstanceTypes, queryCloudOSImages } =
+  await import('../index.ts');
 
 test('a provider-proxy list with a next link walks every page and merges the arrays', async () => {
   request.mock.resetCalls();
@@ -90,9 +89,10 @@ test('a falsy follow-up page ends the walk on the last good envelope', async () 
     });
 
     // Page 1's items survive with page 1's envelope — `meta.total` included.
-    assert.deepEqual(res.sizes.map((item: any) => item.slug), [
-      'gpu-4000adax1-20gb'
-    ]);
+    assert.deepEqual(
+      res.sizes.map((item: any) => item.slug),
+      ['gpu-4000adax1-20gb']
+    );
     assert.equal(res.meta.total, 311);
     assert.equal(request.mock.callCount(), 2);
   } finally {
@@ -102,9 +102,7 @@ test('a falsy follow-up page ends the walk on the last good envelope', async () 
 
 test('a malformed follow-up page ends the walk on the last good envelope', async () => {
   sizesRespond = (page) =>
-    page === 2
-      ? { error: 'rate limited', links: { pages: {} } }
-      : sizesPage1;
+    page === 2 ? { error: 'rate limited', links: { pages: {} } } : sizesPage1;
   request.mock.resetCalls();
   try {
     const res: any = await queryCloudInstanceTypes({
@@ -112,9 +110,10 @@ test('a malformed follow-up page ends the walk on the last good envelope', async
       provider: 'DigitalOcean'
     });
 
-    assert.deepEqual(res.sizes.map((item: any) => item.slug), [
-      'gpu-4000adax1-20gb'
-    ]);
+    assert.deepEqual(
+      res.sizes.map((item: any) => item.slug),
+      ['gpu-4000adax1-20gb']
+    );
     // The malformed page must not replace the last good envelope — its
     // `meta.total` survives and the `error` field never leaks in.
     assert.equal(res.meta.total, 311);
@@ -140,4 +139,3 @@ test('a walk that never ends fails loudly instead of truncating silently', async
     sizesRespond = (page) => (page === 2 ? sizesPage2 : sizesPage1);
   }
 });
-

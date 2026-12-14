@@ -113,7 +113,11 @@ test('isSavedTokenless gates pull/test for saved tokenless providers only', () =
   assert.equal(isSavedTokenless('create', tokenlessProvider, ''), false);
   assert.equal(isSavedTokenless('edit', tokenlessProvider, 'sk-typed'), false);
   assert.equal(
-    isSavedTokenless('edit', { ...tokenlessProvider, api_tokens: [{ hash: 'h' }] }, ''),
+    isSavedTokenless(
+      'edit',
+      { ...tokenlessProvider, api_tokens: [{ hash: 'h' }] },
+      ''
+    ),
     false
   );
 });
